@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RESQUE 247 - XUÂN AN TOÀN</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        :root { 
+            --tet-red: #d32f2f; 
+            --tet-gold: #ffd700; 
+            --bg-dark: #2b0000;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-dark);
+            color: white;
+            text-align: center;
+            margin: 0; padding: 0;
+            background-image: url('https://www.transparenttextures.com/patterns/dark-matter.png');
+            /* Thêm khoảng trống dưới cùng để không che tên tác giả trên màn hình nhỏ */
+            padding-bottom: 30px; 
+        }
+
+        /* --- BỔ SUNG CSS TÊN TÁC GIẢ --- */
+        .author-credit {
+            position: fixed; /* Cố định vị trí so với màn hình */
+            bottom: 10px;    /* Cách cạnh dưới 10px */
+            right: 15px;     /* Cách cạnh phải 15px */
+            font-size: 11px; /* Kích thước nhỏ gọn */
+            color: var(--tet-gold); /* Màu vàng kim theo chủ đề */
+            opacity: 0.8;    /* Hơi mờ một chút để không gây chú ý quá mức */
+            z-index: 9999;   /* Đảm bảo luôn nổi lên trên cùng */
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8); /* Giúp dễ đọc trên nền tối */
+            font-weight: bold;
+        }
+        /* ------------------------------ */
+
+        header { 
+            background: linear-gradient(to bottom, #800000, var(--tet-red));
+            padding: 25px 15px;
+            border-bottom: 3px solid var(--tet-gold);
+            position: relative;
+            overflow: hidden;
+        }
+        header h1 { margin: 0; font-size: 28px; color: var(--tet-gold); text-shadow: 2px 2px 4px #000; }
+        header p { margin: 5px 0 0; font-size: 14px; color: white; opacity: 0.9; }
+
+        .container { max-width: 500px; margin: auto; padding: 15px; }
+
+        #map {
+            height: 250px;
+            width: 100%;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 3px solid var(--tet-gold);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            background: #eee;
+        }
+
+        .medical-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: left;
+            margin-bottom: 20px;
+            border: 1px solid var(--tet-gold);
+            position: relative;
+        }
+        .medical-card::after { content: '🌸'; position: absolute; top: 10px; right: 10px; font-size: 20px; }
+
+        .input-group label { font-size: 11px; color: var(--tet-gold); font-weight: bold; }
+        .input-group input { 
+            background: rgba(0,0,0,0.3); border: 1px solid #555; color: white; 
+            padding: 12px; border-radius: 8px; width: 100%; box-sizing: border-box; margin-top: 5px; margin-bottom: 10px;
+        }
+
+        .sos-circle {
+            background: radial-gradient(circle, #ffeb3b 0%, #f44336 60%, #b71c1c 100%);
+            width: 140px; height: 140px; border-radius: 50%;
+            margin: 10px auto 25px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; font-weight: 900; color: white;
+            border: 6px solid var(--tet-gold);
+            cursor: pointer;
+            box-shadow: 0 0 20px var(--tet-red);
+            animation: pulse-red 2s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 20px rgba(255, 215, 0, 0); }
+            100% { transform: scale(0.95); }
+        }
+
+        .grid-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn { 
+            padding: 15px; border-radius: 12px; border: none; font-weight: bold; 
+            cursor: pointer; color: white; font-size: 14px;
+        }
+        .btn-sms { background: #d32f2f; border: 1px solid var(--tet-gold); grid-column: span 2; font-size: 16px; }
+        .btn-alarm { background: #ff9800; }
+        .btn-share { background: #4caf50; }
+
+        .hotline-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 20px; }
+        .hotline { 
+            text-decoration: none; color: white; padding: 12px 0; border-radius: 8px; 
+            font-weight: bold; display: flex; flex-direction: column; font-size: 18px;
+            background: #800000; border: 1px solid #550000;
+        }
+        .hotline small { font-size: 9px; margin-top: 3px; color: var(--tet-gold); }
+
+        footer { margin-top: 30px; font-size: 12px; color: var(--tet-gold); padding-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🏮 RESQUE 247 🏮</h1>
+    <p>Chúc Mừng Năm Mới - Xuân An Khang</p>
+</header>
+
+<div class="container">
+    
+    <div id="map"></div>
+
+    <div class="medical-card">
+        <div class="input-group">
+            <label>🧧 NHÓM MÁU / TIỀN SỬ:</label>
+            <input type="text" id="blood" placeholder="Vd: Nhóm A, Dị ứng hải sản..." oninput="saveData()">
+        </div>
+        <div class="input-group">
+            <label>📞 SĐT NGƯỜI THÂN (ICE):</label>
+            <input type="tel" id="ice" placeholder="Số điện thoại gọi khẩn cấp..." oninput="saveData()">
+        </div>
+    </div>
+
+    <div class="sos-circle" onclick="runRescue()">GỬI<br>SOS</div>
+    
+    <div id="status" style="margin-bottom: 15px; color: var(--tet-gold); font-weight: bold;">Bấm nút để xác định vị trí</div>
+
+    <div class="grid-btns">
+        <button class="btn btn-sms" onclick="sendSMS()">✉️ GỬI SMS VỊ TRÍ (NGƯỜI THÂN)</button>
+        <button class="btn btn-alarm" onclick="toggleAlarm()">📢 CÒI BÁO ĐỘNG</button>
+        <button class="btn btn-share" onclick="shareLocation()">🔗 CHIA SẺ TỌA ĐỘ</button>
+    </div>
+
+    <div class="hotline-grid">
+        <a href="tel:113" class="hotline">113<small>CÔNG AN</small></a>
+        <a href="tel:114" class="hotline">114<small>CỨU HỎA</small></a>
+        <a href="tel:115" class="hotline">115<small>CẤP CỨU</small></a>
+        <a href="tel:112" class="hotline">112<small>CỨU NẠN</small></a>
+    </div>
+
+    <footer>
+        🧨 Vui Xuân an toàn cùng Resque 247 🧨
+    </footer>
+</div>
+
+<div class="author-credit">
+    Tác giả: Trần Uy Vũ
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    let lat, lon, map, marker;
+    let audioCtx, osc;
+
+    window.onload = () => {
+        map = L.map('map').setView([21.0285, 105.8542], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+        
+        document.getElementById('blood').value = localStorage.getItem('resque_blood') || '';
+        document.getElementById('ice').value = localStorage.getItem('resque_ice') || '';
+    };
+
+    function saveData() {
+        localStorage.setItem('resque_blood', document.getElementById('blood').value);
+        localStorage.setItem('resque_ice', document.getElementById('ice').value);
+    }
+
+    function runRescue() {
+        const status = document.getElementById('status');
+        status.innerHTML = "📡 Đang tìm vị trí của bạn...";
+
+        navigator.geolocation.getCurrentPosition((pos) => {
+            lat = pos.coords.latitude;
+            lon = pos.coords.longitude;
+            
+            const userLoc = [lat, lon];
+            map.setView(userLoc, 16);
+            if(marker) map.removeLayer(marker);
+            marker = L.marker(userLoc).addTo(map)
+                .bindPopup('<b>VỊ TRÍ CỦA BẠN</b>').openPopup();
+
+            status.innerHTML = `✅ Đã xác định vị trí: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+        }, () => {
+            status.innerHTML = "❌ Hãy bật GPS và cho phép truy cập!";
+        }, { enableHighAccuracy: true });
+    }
+
+    function sendSMS() {
+        const ice = localStorage.getItem('resque_ice');
+        if (!ice) return alert("Vui lòng nhập SĐT người thân!");
+        if (!lat) return alert("Vui lòng bấm GỬI SOS để lấy vị trí trước!");
+        const msg = `SOS! Toi dang gap nguy hiem. Vi tri: https://www.google.com/maps?q=${lat},${lon}`;
+        window.location.href = `sms:${ice}?body=${encodeURIComponent(msg)}`;
+    }
+
+    function shareLocation() {
+        if (!lat) return alert("Vui lòng bấm GỬI SOS trước!");
+        const url = `https://www.google.com/maps?q=${lat},${lon}`;
+        if (navigator.share) {
+            navigator.share({ title: 'SOS Vị trí', text: 'Tôi cần giúp đỡ!', url: url });
+        } else {
+            prompt("Copy link vị trí của bạn:", url);
+        }
+    }
+
+    function toggleAlarm() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
+            osc.connect(audioCtx.destination);
+            osc.start();
+            document.querySelector('.btn-alarm').innerHTML = "🛑 DỪNG CÒI";
+        } else {
+            osc.stop(); audioCtx.close(); audioCtx = null;
+            document.querySelector('.btn-alarm').innerHTML = "📢 CÒI BÁO ĐỘNG";
+        }
+    }
+</script>
+
+</body>
+</html> 
